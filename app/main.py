@@ -207,7 +207,8 @@ def create_app(
     _init_app_state(application, cfg, repos, gemini_client, seed_on_startup)
     _register_security_middleware(application, cfg)
     _register_exception_handlers(application)
-    application.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    if STATIC_DIR.is_dir():
+        application.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     for router in (
         health.router,
         auth.router,
