@@ -66,7 +66,7 @@ class GeminiService:
             if settings.gemini_api_key:
                 return genai.Client(api_key=settings.gemini_api_key)
         except Exception as exc:  # pragma: no cover - defensive init guard
-            if settings.is_production:
+            if settings.is_production and settings.google_cloud_project:
                 raise GeminiModelError(f"Failed to initialize Gemini client: {exc}") from exc
             logger.warning(
                 "Gemini client initialization skipped locally without credentials",

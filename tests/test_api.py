@@ -397,3 +397,14 @@ def test_public_list_reports_rate_limited(client: TestClient) -> None:
             assert "Retry-After" in resp.headers
             break
     assert hit_429 is True
+
+
+def test_serverless_entrypoint_works_without_asgi_lifespan() -> None:
+    """Serverless runtimes (like Vercel) skipping ASGI lifespan still serve 200 OK."""
+    from api.index import app as serverless_app
+
+    no_lifespan_client = TestClient(serverless_app)
+    assert no_lifespan_client.get("/health").status_code == 200
+    home = no_lifespan_client.get("/")
+    assert home.status_code == 200
+    assert "The Lost &amp; Found Detective" in home.text

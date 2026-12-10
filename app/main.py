@@ -141,37 +141,48 @@ def _register_security_middleware(application: FastAPI, cfg: Settings) -> None:
         return response
 
 
+def _init_app_state(
+    application: FastAPI,
+    cfg: Settings,
+    repos: RepositoryBundle | None,
+    gemini_client: object | None,
+    seed_on_startup: bool,
+) -> None:
+    """Populate application state once; safe for both ASGI lifespan and serverless runtimes."""
+    if hasattr(application.state, "repos"):
+        return
+    active_repos = repos or _build_repositories(cfg)
+    gemini_service = GeminiService(settings=cfg, client=gemini_client)
+    orchestrator = AgentOrchestrator(repos=active_repos, gemini=gemini_service, settings=cfg)
+    application.state.settings = cfg
+    application.state.repos = active_repos
+    application.state.gemini = gemini_service
+    application.state.orchestrator = orchestrator
+    application.state.report_limiter = InMemoryRateLimiter(RATE_LIMIT_REPORTS_PER_MINUTE, 60)
+    application.state.claim_limiter = InMemoryRateLimiter(RATE_LIMIT_CLAIMS_PER_MINUTE, 60)
+    application.state.desk_limiter = InMemoryRateLimiter(RATE_LIMIT_DESK_PER_MINUTE, 60)
+    if seed_on_startup:
+        try:
+            seed_demo_data(active_repos.items, orchestrator)
+        except Exception as exc:
+            logger.warning("Demo data seed skipped", extra={"extra_data": {"error": str(exc)}})
+    logger.info(
+        "Lost & Found Detective started",
+        extra={"extra_data": {"backend": cfg.storage_backend, "gemini": gemini_service.is_live}},
+    )
+
+
 def _build_lifespan(
     cfg: Settings,
     repos: RepositoryBundle | None,
     gemini_client: object | None,
     seed_on_startup: bool,
 ) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
-    """Create FastAPI lifespan context manager initializing reusable clients and demo data."""
+    """Create FastAPI lifespan context manager ensuring state is initialized."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        active_repos = repos or _build_repositories(cfg)
-        gemini_service = GeminiService(settings=cfg, client=gemini_client)
-        orchestrator = AgentOrchestrator(repos=active_repos, gemini=gemini_service, settings=cfg)
-        app.state.settings = cfg
-        app.state.repos = active_repos
-        app.state.gemini = gemini_service
-        app.state.orchestrator = orchestrator
-        app.state.report_limiter = InMemoryRateLimiter(RATE_LIMIT_REPORTS_PER_MINUTE, 60)
-        app.state.claim_limiter = InMemoryRateLimiter(RATE_LIMIT_CLAIMS_PER_MINUTE, 60)
-        app.state.desk_limiter = InMemoryRateLimiter(RATE_LIMIT_DESK_PER_MINUTE, 60)
-        if seed_on_startup:
-            try:
-                seed_demo_data(active_repos.items, orchestrator)
-            except Exception as exc:
-                logger.warning("Demo data seed skipped", extra={"extra_data": {"error": str(exc)}})
-        logger.info(
-            "Lost & Found Detective started",
-            extra={
-                "extra_data": {"backend": cfg.storage_backend, "gemini": gemini_service.is_live}
-            },
-        )
+        _init_app_state(app, cfg, repos, gemini_client, seed_on_startup)
         yield
 
     return lifespan
@@ -193,6 +204,7 @@ def create_app(
         version="1.0.0",
         lifespan=_build_lifespan(cfg, repos, gemini_client, seed_on_startup),
     )
+    _init_app_state(application, cfg, repos, gemini_client, seed_on_startup)
     _register_security_middleware(application, cfg)
     _register_exception_handlers(application)
     application.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
