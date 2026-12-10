@@ -1,0 +1,46 @@
+# Python environments & caches
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Build / packaging / JS
+node_modules/
+dist/
+build/
+*.whl
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+service-account*.json
+
+# Databases, logs & temporary uploads
+*.db
+*.sqlite
+*.sqlite3
+*.log
+tmp/
+uploads/
+datasets/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

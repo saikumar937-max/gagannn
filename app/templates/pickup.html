@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section" aria-labelledby="pickup-heading">
+  <div class="section-header-row">
+    <div>
+      <p class="eyebrow">Recovery Coordinator Agent · Recovery Facilitation</p>
+      <h1 id="pickup-heading">Pickup Plan for {{ item.category.value }}</h1>
+    </div>
+    <a class="btn btn-ghost" href="/reports/{{ item.id }}">Back to Report</a>
+  </div>
+
+  <div id="pickup-status" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+  {% if item.pickup_plan %}
+  <article class="card pickup-card">
+    <p class="pickup-code-label">One-Time Pickup Code</p>
+    <p class="pickup-code">{{ item.pickup_plan.pickup_code }}</p>
+    <dl class="attr-list">
+      <div>
+        <dt>Assigned Staffed Location</dt>
+        <dd>{{ item.pickup_plan.desk_label }} ({{ item.pickup_plan.location.value }})</dd>
+      </div>
+      <div>
+        <dt>Current Recovery Status</dt>
+        <dd id="current-recovery-status">{{ item.status.value.replace("_", " ") }}</dd>
+      </div>
+      <div>
+        <dt>Instructions</dt>
+        <dd>{{ item.pickup_plan.instructions }}</dd>
+      </div>
+    </dl>
+
+    {% if item.status.value == "pickup_scheduled" %}
+    <div class="form-actions">
+      <a class="btn btn-secondary" href="/desk">Complete Handoff at Security Desk</a>
+      <button
+        id="confirm-return-btn"
+        type="button"
+        class="btn btn-primary"
+        data-return-url="/api/reports/{{ item.id }}/pickup/confirm-return"
+      >
+        Confirm Item Returned
+      </button>
+    </div>
+    {% elif item.status.value == "returned" %}
+    <div class="alert-box alert-success">
+      <p>This item has been marked as returned. Recovery complete.</p>
+    </div>
+    {% endif %}
+  </article>
+  {% else %}
+  <div class="card">
+    <p>
+      Pickup is scheduled automatically once ownership verification succeeds. Check your matches on
+      the report detail page.
+    </p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

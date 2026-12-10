@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section" aria-labelledby="desk-heading">
+  <p class="eyebrow">Recovery Coordinator Agent · Staff Pickup Verification</p>
+  <h1 id="desk-heading">Campus Security Desk</h1>
+  <p class="section-intro">
+    Security Desk staff verify the claimant's one-time pickup code alongside the staff passcode
+    (from Secret Manager) to mark the belonging as returned.
+  </p>
+
+  <div id="desk-status" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+  <form id="desk-form" class="form-card" action="/api/desk/confirm" method="post" novalidate>
+    <div class="form-two-col">
+      <div class="form-row">
+        <label for="pickup_code">One-Time Pickup Code <span aria-hidden="true">*</span></label>
+        <input
+          id="pickup_code"
+          name="pickup_code"
+          type="text"
+          minlength="4"
+          maxlength="16"
+          required
+          placeholder="e.g. ABC-234"
+          aria-describedby="pickup_code-error"
+        >
+        <p id="pickup_code-error" class="field-error" role="alert" hidden></p>
+      </div>
+
+      <div class="form-row">
+        <label for="staff_passcode">Staff Passcode <span aria-hidden="true">*</span></label>
+        <input
+          id="staff_passcode"
+          name="staff_passcode"
+          type="password"
+          minlength="4"
+          maxlength="100"
+          required
+          autocomplete="current-password"
+          aria-describedby="staff_passcode-error"
+        >
+        <p id="staff_passcode-error" class="field-error" role="alert" hidden></p>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button id="desk-submit-btn" type="submit" class="btn btn-primary">
+        Confirm Pickup &amp; Mark Returned
+      </button>
+    </div>
+  </form>
+
+  <section class="section" aria-labelledby="scheduled-heading">
+    <h2 id="scheduled-heading">Items Awaiting Pickup ({{ awaiting_pickup | length }})</h2>
+    {% if awaiting_pickup %}
+    <div class="item-grid">
+      {% for item in awaiting_pickup %}
+      <article class="card item-card">
+        <div class="card-meta">
+          <span class="badge">{{ item.category.value }}</span>
+          <span class="status-pill status-{{ item.status.value }}">{{ item.status.value.replace("_", " ") }}</span>
+        </div>
+        <h3><a href="/reports/{{ item.id }}">{{ item.description_summary }}</a></h3>
+        <p class="meta-line">Found at: <strong>{{ item.location.value }}</strong></p>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card">
+      <p>No verified items are currently awaiting pickup.</p>
+    </div>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section" aria-labelledby="form-heading">
+  <h1 id="form-heading">
+    {% if report_type == "lost" %}Report a Lost Belonging{% else %}Report a Found Belonging{% endif %}
+  </h1>
+  <p class="section-intro">
+    {% if report_type == "lost" %}
+    Provide clear details, timestamp, and campus location. An optional photo helps our Intake and
+    Matching Agents connect your report with found submissions.
+    {% else %}
+    Upload a photo (required) and include hidden details (such as inside contents, stickers, or
+    engravings) so our Verification Agent can confirm the rightful owner without exposing them publicly.
+    {% endif %}
+  </p>
+
+  <div id="form-status" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+  <form
+    id="report-form"
+    class="form-card"
+    action="/api/reports"
+    method="post"
+    enctype="multipart/form-data"
+    novalidate
+  >
+    <input type="hidden" name="report_type" value="{{ report_type }}">
+
+    <div class="form-row">
+      <label for="category">Item Category <span aria-hidden="true">*</span></label>
+      <select id="category" name="category" required aria-describedby="category-error">
+        <option value="">Select a category</option>
+        {% for cat in categories %}
+        <option value="{{ cat.value }}">{{ cat.value }}</option>
+        {% endfor %}
+      </select>
+      <p id="category-error" class="field-error" role="alert" hidden></p>
+    </div>
+
+    <div class="form-row">
+      <label for="location">Campus Location <span aria-hidden="true">*</span></label>
+      <select id="location" name="location" required aria-describedby="location-error">
+        <option value="">Select campus location</option>
+        {% for loc in locations %}
+        <option value="{{ loc.value }}">{{ loc.value }}</option>
+        {% endfor %}
+      </select>
+      <p id="location-error" class="field-error" role="alert" hidden></p>
+    </div>
+
+    <div class="form-row">
+      <label for="event_timestamp">
+        {% if report_type == "lost" %}Date and Time Lost{% else %}Date and Time Found{% endif %}
+        <span aria-hidden="true">*</span>
+      </label>
+      <input
+        id="event_timestamp"
+        name="event_timestamp"
+        type="datetime-local"
+        required
+        aria-describedby="timestamp-hint timestamp-error"
+      >
+      <p id="timestamp-hint" class="field-hint">Must not be in the future.</p>
+      <p id="timestamp-error" class="field-error" role="alert" hidden></p>
+    </div>
+
+    <div class="form-row">
+      <label for="description">Description <span aria-hidden="true">*</span></label>
+      <textarea
+        id="description"
+        name="description"
+        rows="4"
+        minlength="10"
+        maxlength="1000"
+        required
+        aria-describedby="description-hint description-error"
+        placeholder="Describe brand, colour, material, distinguishing marks, and any private details inside or on the back."
+      ></textarea>
+      <p id="description-hint" class="field-hint">
+        10–1000 characters. For found items, mention hidden details (stickers, inside text, contents)
+        that only the owner would know.
+      </p>
+      <p id="description-error" class="field-error" role="alert" hidden></p>
+    </div>
+
+    <div class="form-row">
+      <label for="photo">
+        Photo (JPEG, PNG, or WebP, max 5 MB)
+        {% if report_type == "found" %}<span aria-hidden="true">*</span>{% else %}(Optional){% endif %}
+      </label>
+      <input
+        id="photo"
+        name="photo"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        {% if report_type == "found" %}required{% endif %}
+        aria-describedby="photo-hint photo-error"
+      >
+      <p id="photo-hint" class="field-hint">
+        EXIF GPS metadata is stripped automatically. ID card photos are automatically blurred in public listings.
+      </p>
+      <p id="photo-error" class="field-error" role="alert" hidden></p>
+      <div id="photo-preview-wrap" class="preview-wrap" hidden>
+        <img id="photo-preview" src="" alt="Preview of selected item photo">
+      </div>
+    </div>
+
+    <div class="form-two-col">
+      <div class="form-row">
+        <label for="contact_name">Your Name <span aria-hidden="true">*</span></label>
+        <input
+          id="contact_name"
+          name="contact_name"
+          type="text"
+          minlength="2"
+          maxlength="100"
+          required
+          autocomplete="name"
+          aria-describedby="contact_name-error"
+        >
+        <p id="contact_name-error" class="field-error" role="alert" hidden></p>
+      </div>
+
+      <div class="form-row">
+        <label for="contact_email">Campus Email (kept private) <span aria-hidden="true">*</span></label>
+        <input
+          id="contact_email"
+          name="contact_email"
+          type="email"
+          required
+          autocomplete="email"
+          aria-describedby="contact_email-error"
+        >
+        <p id="contact_email-error" class="field-error" role="alert" hidden></p>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button id="submit-report-btn" type="submit" class="btn btn-primary">
+        Submit Report &amp; Run Intake Agent
+      </button>
+    </div>
+  </form>
+</section>
+{% endblock %}

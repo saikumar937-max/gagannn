@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section" aria-labelledby="notif-heading">
+  <div class="section-header-row">
+    <div>
+      <p class="eyebrow">Notification Agent</p>
+      <h1 id="notif-heading">Notifications for {{ item.category.value }}</h1>
+    </div>
+    <a class="btn btn-ghost" href="/reports/{{ item.id }}">Back to Report</a>
+  </div>
+
+  {% if notifications %}
+  <ul class="notif-list">
+    {% for notif in notifications %}
+    <li class="card notif-card">
+      <div class="card-meta">
+        <span class="badge">{{ notif.notification_type.value.replace("_", " ") }}</span>
+        <span>{{ notif.created_at.strftime("%Y-%m-%d %H:%M UTC") }}</span>
+      </div>
+      <h2>{{ notif.title }}</h2>
+      <p>{{ notif.message }}</p>
+      {% if notif.related_match_id and item.report_type.value == "lost" and item.status.value in ["matched", "claimed"] %}
+      <a
+        class="btn btn-primary"
+        href="/reports/{{ item.id }}/claim/{{ notif.related_match_id }}"
+      >
+        Open Verification
+      </a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="card">
+    <p>No notifications yet for this report.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

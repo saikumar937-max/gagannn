@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section" aria-labelledby="created-heading">
+  <h1 id="created-heading">Report Submitted — Save Your Private Management Link</h1>
+  <div class="alert-box alert-warning" role="region" aria-label="Important privacy notice">
+    <p>
+      <strong>Save this private link now.</strong> The token sits in the URL fragment
+      (<code>#token=...</code>) so it never reaches server logs, and your browser session is now
+      authenticated via an <code>HttpOnly</code> cookie.
+    </p>
+  </div>
+
+  <div class="card management-box">
+    <label for="management-link-input">Private Management Link</label>
+    <div class="copy-row">
+      <input
+        id="management-link-input"
+        type="text"
+        readonly
+        value="{{ management_path }}"
+        data-base-path="{{ management_path }}"
+        aria-label="Private management link"
+      >
+      <button id="copy-link-btn" type="button" class="btn btn-secondary">Copy Link</button>
+    </div>
+    <p id="copy-status" class="field-hint" aria-live="polite"></p>
+  </div>
+
+  <div class="cta-row">
+    <a class="btn btn-primary" href="/reports/{{ item.id }}">Open My Report &amp; Live Matches</a>
+    <a class="btn btn-ghost" href="/reports/{{ item.id }}/notifications">View Notifications</a>
+  </div>
+</section>
+{% endblock %}

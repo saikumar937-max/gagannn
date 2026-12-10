@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section" aria-labelledby="claim-heading">
+  <p class="eyebrow">Verification Agent · Ownership Verification Through Questions</p>
+  <h1 id="claim-heading">Verify Ownership of {{ item.category.value }}</h1>
+  <p class="section-intro">
+    Answer these 3 non-revealing questions generated from private details of the found item.
+    Maximum 3 attempts are permitted before manual review at the Security Desk.
+  </p>
+
+  {% if claim.is_demo and claim.demo_expected_answers %}
+  <div class="alert-box demo-box" role="region" aria-label="Demo mode sample answers">
+    <p>
+      <strong>Demo Mode Walkthrough:</strong> Because this is an isolated fake demo claim, the
+      expected answers are shown below so you can test the full workflow in under two minutes:
+    </p>
+    <ol class="demo-answers-list">
+      {% for ans in claim.demo_expected_answers %}
+      <li>{{ ans }}</li>
+      {% endfor %}
+    </ol>
+    <button
+      id="fill-demo-answers-btn"
+      type="button"
+      class="btn btn-secondary"
+      data-answers='{{ claim.demo_expected_answers | tojson }}'
+    >
+      Fill Demo Answers
+    </button>
+  </div>
+  {% endif %}
+
+  <div id="verify-status" class="status-banner" role="status" aria-live="polite" {% if not claim.summary_message %}hidden{% endif %}>
+    {{ claim.summary_message }}
+  </div>
+
+  <div class="card">
+    <p class="meta-line">
+      Claim status: <strong>{{ claim.status.value.replace("_", " ") }}</strong> ·
+      Attempts used: <strong>{{ claim.attempt_count }} / 3</strong>
+      ({{ claim.attempts_remaining }} remaining)
+    </p>
+
+    {% if claim.status.value == "verified" %}
+    <div class="alert-box alert-success">
+      <p>Ownership verified! Your pickup plan and one-time pickup code are ready.</p>
+      <a class="btn btn-primary" href="/reports/{{ item.id }}/pickup">
+        Go to Pickup Code &amp; Desk
+      </a>
+    </div>
+    {% elif claim.manual_review_flagged %}
+    <div class="alert-box alert-warning">
+      <p>
+        This claim has been flagged for manual review at the Campus Security Desk.
+      </p>
+      <a class="btn btn-ghost" href="/reports/{{ item.id }}">Return to Report</a>
+    </div>
+    {% else %}
+    <form
+      id="verify-form"
+      data-verify-url="/api/reports/{{ item.id }}/matches/{{ claim.match_id }}/verify"
+      data-pickup-url="/reports/{{ item.id }}/pickup"
+      novalidate
+    >
+      {% for q in claim.questions %}
+      <div class="form-row">
+        <label for="answer-{{ q.index }}">Question {{ q.index }}: {{ q.prompt }}</label>
+        <input
+          id="answer-{{ q.index }}"
+          name="answer_{{ q.index }}"
+          type="text"
+          maxlength="300"
+          required
+          aria-describedby="answer-{{ q.index }}-error"
+        >
+        <p id="answer-{{ q.index }}-error" class="field-error" role="alert" hidden></p>
+      </div>
+      {% endfor %}
+
+      <div class="form-actions">
+        <button id="verify-submit-btn" type="submit" class="btn btn-primary">
+          Submit Verification Answers
+        </button>
+        <a class="btn btn-ghost" href="/reports/{{ item.id }}">Back to Report</a>
+      </div>
+    </form>
+    {% endif %}
+
+    {% if claim.last_verdicts %}
+    <div class="verdicts-box">
+      <h2>Latest Verification Breakdown</h2>
+      <ul class="verdict-list">
+        {% for v in claim.last_verdicts %}
+        <li>
+          Question {{ v.index }}:
+          <strong>{% if v.passed %}Matched{% else %}Not matched{% endif %}</strong>
+          ({{ (v.confidence * 100) | round(0) | int }}%) — {{ v.reason }}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

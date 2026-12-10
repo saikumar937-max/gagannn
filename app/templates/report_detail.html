@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section" aria-labelledby="detail-heading" data-item-id="{{ item.id }}">
+  <div class="section-header-row">
+    <div>
+      <p class="eyebrow">{{ item.report_type.value.upper() }} REPORT · {{ item.id }}</p>
+      <h1 id="detail-heading">{{ item.category.value }} at {{ item.location.value }}</h1>
+    </div>
+    <span class="status-pill status-{{ item.status.value }}">{{ item.status.value.replace("_", " ") }}</span>
+  </div>
+
+  <div id="session-status" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+  {% if is_owner %}
+  <nav class="owner-toolbar" aria-label="Report owner actions">
+    <a class="btn btn-secondary" href="/reports/{{ item.id }}/notifications">
+      Notifications
+    </a>
+    {% if item.pickup_plan %}
+    <a class="btn btn-primary" href="/reports/{{ item.id }}/pickup">
+      View Pickup Code &amp; Desk
+    </a>
+    {% endif %}
+  </nav>
+  {% endif %}
+
+  <div class="detail-layout">
+    <article class="card">
+      <h2>Public Item Summary</h2>
+      <p class="lead">{{ item.description_summary }}</p>
+      <dl class="attr-list">
+        <div>
+          <dt>Timestamp</dt>
+          <dd>{{ item.event_timestamp.strftime("%Y-%m-%d %H:%M UTC") }}</dd>
+        </div>
+        <div>
+          <dt>Campus Location</dt>
+          <dd>{{ item.location.value }}</dd>
+        </div>
+        <div>
+          <dt>Detected Colours</dt>
+          <dd>{{ item.public_attributes.colours | join(", ") if item.public_attributes.colours else "Not specified" }}</dd>
+        </div>
+        <div>
+          <dt>Detected Brand</dt>
+          <dd>{{ item.public_attributes.brand or "Not specified" }}</dd>
+        </div>
+        <div>
+          <dt>Material</dt>
+          <dd>{{ item.public_attributes.material or "Not specified" }}</dd>
+        </div>
+        <div>
+          <dt>Distinguishing Marks</dt>
+          <dd>{{ item.public_attributes.distinguishing_marks | join(", ") if item.public_attributes.distinguishing_marks else "None noted" }}</dd>
+        </div>
+      </dl>
+
+      {% if item.has_image %}
+      <div class="item-photo-box">
+        <h3>Uploaded Item Photo</h3>
+        <img
+          src="{{ item.public_image_url }}"
+          alt="{% if item.is_id_redacted %}Blurred thumbnail of reported {{ item.category.value }} to protect personal identifiers{% else %}Photo of reported {{ item.category.value }} at {{ item.location.value }}{% endif %}"
+          class="detail-image"
+        >
+        {% if item.is_id_redacted %}
+        <p class="field-hint">
+          Personal ID detected by Intake Agent: public thumbnail is automatically blurred.
+        </p>
+        {% endif %}
+      </div>
+      {% endif %}
+    </article>
+
+    <article class="card" aria-labelledby="matches-heading">
+      <h2 id="matches-heading">Autonomous Matches ({{ matches | length }})</h2>
+      {% if matches %}
+      <ul class="match-list">
+        {% for match in matches %}
+        <li class="match-card">
+          <div class="card-meta">
+            <span class="badge">{{ (match.score * 100) | round(0) | int }}% Match Score</span>
+            <span>{{ match.counterpart_location.value }}</span>
+          </div>
+          <h3>{{ match.counterpart_summary }}</h3>
+          <p class="match-explanation">{{ match.explanation }}</p>
+          <p class="score-breakdown">
+            Embedding {{ (match.breakdown.embedding_similarity * 100) | round(0) | int }}% ·
+            Attributes {{ (match.breakdown.attribute_overlap * 100) | round(0) | int }}% ·
+            Time {{ (match.breakdown.time_proximity * 100) | round(0) | int }}% ·
+            Location {{ (match.breakdown.location_proximity * 100) | round(0) | int }}%
+          </p>
+          {% if match.counterpart_image_url %}
+          <img
+            src="{{ match.counterpart_image_url }}"
+            alt="Thumbnail of matched {{ match.counterpart_category.value }} found at {{ match.counterpart_location.value }}"
+            class="match-thumb"
+          >
+          {% endif %}
+          <div class="match-actions">
+            <a class="btn btn-ghost" href="/reports/{{ match.counterpart_id }}">View Counterpart</a>
+            {% if is_owner and item.report_type.value == "lost" and item.status.value in ["reported", "matched", "claimed"] %}
+            <a
+              class="btn btn-primary"
+              href="/reports/{{ item.id }}/claim/{{ match.id }}"
+            >
+              Claim &amp; Verify Ownership
+            </a>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p>
+        No matches above threshold yet. The Matching Agent runs automatically whenever new opposite
+        reports arrive.
+      </p>
+      {% endif %}
+    </article>
+  </div>
+
+  <section class="section card" aria-labelledby="timeline-heading">
+    <h2 id="timeline-heading">Agent Activity Log Timeline</h2>
+    <div aria-live="polite" class="sr-only">
+      Showing {{ item.agent_log | length }} agent activity events.
+    </div>
+    <ol class="timeline">
+      {% for entry in item.agent_log %}
+      <li class="timeline-item">
+        <p class="timeline-head">
+          <strong>{{ entry.agent_name }}</strong>
+          <span class="timeline-time">{{ entry.timestamp.strftime("%Y-%m-%d %H:%M:%S UTC") }}</span>
+        </p>
+        <p class="timeline-summary">{{ entry.summary }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+</section>
+{% endblock %}

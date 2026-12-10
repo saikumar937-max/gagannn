@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-heading">
+  <div class="hero-copy">
+    <p class="eyebrow">Campus Life · Automation · Image Intelligence · Multi-Agent Collaboration</p>
+    <h1 id="hero-heading">The Lost &amp; Found Detective</h1>
+    <p class="lead">
+      An AI-powered Lost &amp; Found platform that connects lost-item reports with found-item
+      submissions by analysing images, descriptions, timestamps, and campus locations —
+      autonomously matching items, verifying ownership through verification questions, notifying
+      both parties, and facilitating safe recovery.
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="/report/lost">I lost something</a>
+      <a class="btn btn-secondary" href="/report/found">I found something</a>
+      <a class="btn btn-ghost" href="/browse">Browse found items</a>
+      <button id="try-demo-btn" type="button" class="btn btn-ghost">Try the demo</button>
+    </div>
+    <p class="field-hint">
+      <strong>Try the demo</strong> launches a fresh, isolated fake claim with sample answers on
+      screen so you can test matching, verification questions, pickup code, and Security Desk
+      return in under two minutes.
+    </p>
+    <div id="demo-status" class="status-banner" role="status" aria-live="polite" hidden></div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="stats-heading">
+  <h2 id="stats-heading">Live Campus Recovery Stats</h2>
+  <div class="stats-grid">
+    <article class="stat-card">
+      <p class="stat-value">{{ stats.open_reports }}</p>
+      <p class="stat-label">Open Reports</p>
+    </article>
+    <article class="stat-card">
+      <p class="stat-value">{{ stats.matches_made }}</p>
+      <p class="stat-label">Autonomous Matches Made</p>
+    </article>
+    <article class="stat-card">
+      <p class="stat-value">{{ stats.items_returned }}</p>
+      <p class="stat-label">Items Returned</p>
+    </article>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="workflow-heading">
+  <h2 id="workflow-heading">Coordinated Multi-Agent Workflow</h2>
+  <p class="section-intro">
+    Every submission triggers an auditable pipeline across five specialized agents.
+  </p>
+  <ol class="agent-grid">
+    <li class="card">
+      <h3>1. Intake Agent</h3>
+      <p>
+        Analyses photos and descriptions with Gemini multimodal AI, extracts attributes,
+        blurs ID-card images automatically, splits public vs. private details, and computes
+        embeddings once.
+      </p>
+    </li>
+    <li class="card">
+      <h3>2. Matching Agent</h3>
+      <p>
+        Runs automatically on every new report inside the create request with a timeout.
+        Pre-filters by category, 14-day window, and campus distance, then ranks matches with
+        clear explanations.
+      </p>
+    </li>
+    <li class="card">
+      <h3>3. Verification Agent</h3>
+      <p>
+        Generates 3 non-revealing verification questions from private details and enforces 3
+        attempts atomically before routing to manual Security Desk review.
+      </p>
+    </li>
+    <li class="card">
+      <h3>4. Notification Agent</h3>
+      <p>
+        Delivers private in-app notifications for possible matches, waiting verification
+        questions, approval status, pickup scheduling, and completed returns.
+      </p>
+    </li>
+    <li class="card">
+      <h3>5. Recovery Coordinator Agent</h3>
+      <p>
+        Enforces the item recovery state machine, selects the nearest staffed campus desk,
+        issues a one-time pickup code, and coordinates Security Desk return confirmation.
+      </p>
+    </li>
+  </ol>
+</section>
+
+<section class="section" aria-labelledby="recent-heading">
+  <div class="section-header-row">
+    <h2 id="recent-heading">Recently Found on Campus</h2>
+    <a class="text-link" href="/browse">View all found items</a>
+  </div>
+  {% if recent_found %}
+  <div class="item-grid">
+    {% for item in recent_found %}
+    <article class="card item-card">
+      <div class="card-meta">
+        <span class="badge">{{ item.category.value }}</span>
+        <span class="status-pill status-{{ item.status.value }}">{{ item.status.value.replace("_", " ") }}</span>
+      </div>
+      <h3><a href="/reports/{{ item.id }}">{{ item.description_summary }}</a></h3>
+      <p class="meta-line">Location: <strong>{{ item.location.value }}</strong></p>
+      <p class="meta-line">Reported: {{ item.event_timestamp.strftime("%Y-%m-%d %H:%M UTC") }}</p>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p>No found reports yet. Submit a report above to start.</p>
+  {% endif %}
+</section>
+{% endblock %}

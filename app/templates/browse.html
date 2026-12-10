@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section" aria-labelledby="browse-heading">
+  <h1 id="browse-heading">Browse Found Items</h1>
+  <p class="section-intro">
+    Search public found-item submissions across campus. Private details and original ID photos are
+    hidden until ownership is verified.
+  </p>
+
+  {% if filter_error %}
+  <div class="alert-box alert-warning" role="alert">
+    <p>{{ filter_error }}</p>
+  </div>
+  {% endif %}
+
+  <form class="filter-bar" method="get" action="/browse" aria-label="Filter found items">
+    <div class="filter-field">
+      <label for="filter-category">Category</label>
+      <select id="filter-category" name="category">
+        <option value="">All categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat.value }}" {% if selected_category == cat.value %}selected{% endif %}>
+          {{ cat.value }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="filter-location">Campus Location</label>
+      <select id="filter-location" name="location">
+        <option value="">All locations</option>
+        {% for loc in locations %}
+        <option value="{{ loc.value }}" {% if selected_location == loc.value %}selected{% endif %}>
+          {{ loc.value }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="filter-date">Found Since</label>
+      <input id="filter-date" name="date_from" type="date" value="{{ selected_date_from }}">
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary">Apply Filters</button>
+      <a class="btn btn-ghost" href="/browse">Reset</a>
+    </div>
+  </form>
+
+  <p class="results-count" aria-live="polite">
+    Showing {{ items | length }} of {{ total }} found item(s) (Page {{ page }} of {{ total_pages }}).
+  </p>
+
+  {% if items %}
+  <div class="item-grid">
+    {% for item in items %}
+    <article class="card item-card">
+      <div class="card-meta">
+        <span class="badge">{{ item.category.value }}</span>
+        <span class="status-pill status-{{ item.status.value }}">{{ item.status.value.replace("_", " ") }}</span>
+      </div>
+      {% if item.has_image %}
+      <img
+        src="{{ item.public_image_url }}"
+        alt="{% if item.is_id_redacted %}Blurred thumbnail of found {{ item.category.value }}{% else %}Photo of found {{ item.category.value }} at {{ item.location.value }}{% endif %}"
+        class="browse-thumb"
+      >
+      {% endif %}
+      <h2><a href="/reports/{{ item.id }}">{{ item.description_summary }}</a></h2>
+      <p class="meta-line">Found at: <strong>{{ item.location.value }}</strong></p>
+      <p class="meta-line">Date: {{ item.event_timestamp.strftime("%Y-%m-%d %H:%M UTC") }}</p>
+    </article>
+    {% endfor %}
+  </div>
+
+  <nav class="pagination" aria-label="Browse pagination">
+    {% if page > 1 %}
+    <a class="btn btn-ghost" href="/browse?page={{ page - 1 }}&category={{ selected_category }}&location={{ selected_location }}&date_from={{ selected_date_from }}">Previous</a>
+    {% endif %}
+    {% if page < total_pages %}
+    <a class="btn btn-ghost" href="/browse?page={{ page + 1 }}&category={{ selected_category }}&location={{ selected_location }}&date_from={{ selected_date_from }}">Next</a>
+    {% endif %}
+  </nav>
+  {% else %}
+  <div class="card">
+    <p>No found items matched your filters. Try clearing filters or reporting a lost item.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

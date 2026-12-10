@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page_title }} — The Lost &amp; Found Detective</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-badge" aria-hidden="true">LD</span>
+        <span class="brand-text">The Lost &amp; Found Detective</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a href="/" {% if current_path == "/" %}aria-current="page"{% endif %}>Home</a></li>
+          <li><a href="/browse" {% if current_path == "/browse" %}aria-current="page"{% endif %}>Browse Found Items</a></li>
+          <li><a href="/report/lost" {% if current_path == "/report/lost" %}aria-current="page"{% endif %}>I Lost Something</a></li>
+          <li><a href="/report/found" {% if current_path == "/report/found" %}aria-current="page"{% endif %}>I Found Something</a></li>
+          <li><a href="/desk" {% if current_path == "/desk" %}aria-current="page"{% endif %}>Security Desk</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-content" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>The Lost &amp; Found Detective</strong> — AI-powered campus recovery through
+        images, descriptions, timestamps, campus locations, and a coordinated multi-agent workflow.
+      </p>
+      <p class="footer-note">
+        Personal ID photos are automatically blurred in public views. Private verification details
+        and management tokens are never exposed publicly or logged in URLs.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
